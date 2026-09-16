@@ -1,0 +1,7 @@
+{
+  "name": "Local Android Agent",
+  "description": "Native local AI agent for controlling Android device safely via local model and AccessibilityService",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

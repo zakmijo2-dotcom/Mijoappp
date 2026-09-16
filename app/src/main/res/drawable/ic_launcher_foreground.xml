@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Center agent icon within safe zone (center at 54, 54) -->
+    <!-- Outer shield / frame -->
+    <path
+        android:fillColor="#1E293B"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,26 L78,36 L78,56 C78,69 68,80 54,84 C40,80 30,69 30,56 L30,36 Z" />
+
+    <!-- Neural agent chip/core -->
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M46,46 L62,46 L62,62 L46,62 Z" />
+
+    <!-- Core glow center -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,51 L57,51 L57,57 L51,57 Z" />
+
+    <!-- Circuit connectors -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M54,36 L54,46 M54,62 L54,74 M40,54 L46,54 M62,54 L68,54" />
+
+    <!-- Satellite nodes -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M52,36 A2,2 0 1,1 56,36 A2,2 0 1,1 52,36" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M52,74 A2,2 0 1,1 56,74 A2,2 0 1,1 52,74" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M38,54 A2,2 0 1,1 42,54 A2,2 0 1,1 38,54" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M66,54 A2,2 0 1,1 70,54 A2,2 0 1,1 66,54" />
+</vector>

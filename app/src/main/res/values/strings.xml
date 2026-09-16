@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Local Agent</string>
+    <string name="accessibility_service_description">خدمة مساعدة لوكيل Android الذكي المحلي للتفاعل الآمن مع شاشة الجهاز وتنفيذ الأوامر المطلوبة.</string>
+</resources>
+
