@@ -1,183 +1,128 @@
-# Local Android Agent
+# Mijoappp: On-Device Android AI Agent
 
-تطبيق Android أصلي مبني بلغة **Kotlin** و **Jetpack Compose**، يعمل كوكيل ذكي محلي (On-Device AI Agent) للتحكم بجهاز Android وتنفيذ الأوامر بأمان وشفافية كاملة دون الاعتماد على أي خوادم سحابية خارجية.
+[![CI](https://github.com/zakmijo2-dotcom/Mijoappp/actions/workflows/ci.yml/badge.svg)](https://github.com/zakmijo2-dotcom/Mijoappp/actions/workflows/ci.yml)
+![Platform: Android](https://img.shields.io/badge/Platform-Android%208.0+-3DDC84.svg)
+![Language: Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF.svg)
+![UI: Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4.svg)
+![Database: Room](https://img.shields.io/badge/Storage-Room%20SQLite-F4511E.svg)
 
----
-
-## 📱 المميزات الرئيسية
-
-- **محلي 100% (Offline-First & Local Inference):** لا يتم إرسال أي أمر أو لقطة شاشة إلى أي خادم خارجي.
-- **تفسير الأوامر باللغتين العربية والإنجليزية:** يدعم أوامر متنوعة مثل فتح التطبيقات، فتح شاشات الإعدادات، النقر على النصوص، التمرير، التقاط الشاشة، والرجوع للخلف.
-- **تحكم آمن عبر AccessibilityService:** استخدام `PhoneAccessibilityService` للتفاعل مع عناصر الشاشة دون الحاجة إلى صلاحيات الروت (Root) أو أوامر ADB أو Shell.
-- **حماية العمليات الحساسة (Human-in-the-Loop):** طلب تأكيد صريح قبل تنفيذ أي عملية حساسة (إرسال رسائل، حذف ملفات، إجراء شراء، تعديل أمان).
-- **إيقاف فوري (Emergency Kill-Switch):** إمكانية إيقاف التنفيذ وإلغاء أي مهمة نشطة بلمسة واحدة في أي لحظة.
-- **سجل محلي مشفر (Room Database):** حفظ سجل المهام محلياً مع تنقيح كلمات المرور تلقائياً وعدم حفظ أي بيانات حساسة.
-- **تصميم Material Design 3:** واجهة عصرية تدعم الوضعين الفاتح والداكن (Dark / Light Theme) مع مؤشرات حالة مرئية (قيد التحليل، بانتظار التأكيد، قيد التنفيذ، اكتمل، فشل، ملغي).
+An on-device Android intelligent agent application built with native **Kotlin** and **Jetpack Compose**. Executes device navigation, app launching, and system tasks securely and transparently using Android's `AccessibilityService` without requiring root permissions or cloud telemetry.
 
 ---
 
-## 🏗 المعمارية والتصميم البرمجي
+## 1. What It Is
+
+Mijoappp is a native Android application designed to bridge AI agent decision-making with Android system actions. It translates user commands into structured action plans (such as clicking nodes, typing input, scrolling, and launching activities) that are carried out through an audited accessibility service.
+
+Key architectural boundaries:
+- **UI & State Layer (`ui/`)**: Built entirely with Jetpack Compose following unidirectional data flow (UDF) with `AgentViewModel`.
+- **Action Execution Engine (`executor/`)**: Queues and sequentially dispatches UI actions with timeout handling and failure rollback.
+- **Accessibility Bridge (`service/`)**: Android `AccessibilityService` implementation that inspects view hierarchies and performs simulated gesture dispatches.
+- **Audit Persistence (`data/`)**: Local Room SQLite database recording executed actions, step results, and timestamps with automated credential redaction.
+
+---
+
+## 2. Why It Exists
+
+Mobile automation tools typically require ADB tethering, root privileges, or transmit full-screen screenshots and keystrokes to third-party cloud servers. 
+
+Mijoappp demonstrates an offline-first architecture where:
+- User data and screen hierarchies never leave the handset.
+- System actions operate within standard Android accessibility security boundaries.
+- Sensitive actions require explicit human confirmation before execution.
+
+---
+
+## 3. Features
+
+- **No Root Required**: Interacts with UI elements using standard Android `AccessibilityService` APIs.
+- **Bilingual Command Parsing**: Interprets natural language device intents in Arabic and English.
+- **Human-in-the-Loop Confirmation**: High-risk actions (messaging, deletions, financial screens) pause for mandatory user approval.
+- **Emergency Kill-Switch**: One-tap floating control immediately aborts all running tasks and clears queued actions.
+- **Encrypted Local Audit Log**: Room SQLite persistence records execution history with password field redaction.
+- **Material Design 3 Interface**: Adaptive Light/Dark theming with real-time turn state visual indicators.
+
+---
+
+## 4. Architecture & Languages
 
 ```
 com.example/
 ├── data/
-│   ├── local/
-│   │   ├── AgentDatabase.kt         # قاعدة بيانات Room المحلية
-│   │   ├── AgentTaskDao.kt          # واجهة الاستعلامات والعمليات
-│   │   └── AgentTaskEntity.kt       # كيان سجل المهام المشفر
-│   └── repository/
-│       └── AgentTaskRepository.kt   # مستودع حفظ واسترجاع سجل المهام
-├── executor/
-│   └── ActionExecutor.kt            # منفذ الأوامر التسلسلي الآمن مع المهلات الزمنية
-├── model/
-│   ├── ActionPlan.kt                # خطة التنفيذ المخرجة من النموذج
-│   ├── AgentExecutionState.kt       # حالات دورة حياة الوكيل (IDLE, ANALYZING, etc.)
-│   ├── AgentSettings.kt             # إعدادات الوكيل ومستويات التأكيد
-│   ├── ChatMessage.kt               # نموذج رسائل المحادثة
-│   ├── DeviceAction.kt              # الأدوات المسموحة (Sealed Class)
-│   ├── LocalModel.kt                # واجهة النموذج المحلي
-│   ├── MockLocalModel.kt            # محرك القواعد ونموذج المحاكاة المحلي
-│   ├── ScreenContext.kt             # سياق الشاشة الحالي
-│   └── StepResult.kt                # نتيجة وحالة كل خطوة
-├── service/
-│   └── PhoneAccessibilityService.kt # خدمة إمكانية الوصول للتفاعل الآمن مع الشاشة
-├── ui/
-│   ├── AgentViewModel.kt            # إدارة الحالة وتنسيق العمليات (MVVM)
-│   ├── components/
-│   │   ├── StatusBadge.kt           # شارات الحالات التشغيلية
-│   │   └── StepItemCard.kt          # بطاقة عرض الخطوة وحالتها التفاعلية
-│   ├── screens/
-│   │   ├── MainAppScreen.kt         # الحاوية وشريط التنقل الرئيسي
-│   │   ├── ChatScreen.kt            # شاشة المحادثة وإدخال الأوامر
-│   │   ├── HistoryScreen.kt         # شاشة سجل الأوامر والمهام
-│   │   ├── PermissionScreen.kt      # شاشة الصلاحيات والأمان
-│   │   └── SettingsScreen.kt        # شاشة الإعدادات ومستوى التأكيد
-│   └── theme/                       # منظومة ألوان وثيم Material 3
-└── util/
-    └── DataSanitizer.kt             # تنقيح وحجب كلمات المرور والبيانات الحساسة
+│   ├── local/          # Room DB (AgentDatabase, TaskEntity, TaskDao)
+│   └── repository/     # Task log repository
+├── executor/           # Sequential ActionExecutor with timeout management
+├── model/              # Domain models (ActionPlan, DeviceAction, ExecutionState)
+├── service/            # PhoneAccessibilityService node dispatcher
+└── ui/                 # Jetpack Compose UI (Chat, TaskCard, Settings)
 ```
 
----
-
-## 🛠️ خريطة الأدوات المسموحة (Action Types)
-
-| الأداة | الدالة / المعاملات | الوصف |
-| :--- | :--- | :--- |
-| `open_app` | `DeviceAction.OpenApp(packageName)` | تشغيل تطبيق مثبت عبر حزمته الرسمية |
-| `open_settings` | `DeviceAction.OpenSettings(settingsAction)` | فتح شاشة إعدادات محددة (بلوتوث، واي فاي، عام) |
-| `click_text` | `DeviceAction.ClickText(text)` | البحث عن نص محدد على الشاشة والنقر عليه |
-| `type_text` | `DeviceAction.TypeText(text)` | إدخال نص في حقل الإدخال النشط |
-| `swipe` | `DeviceAction.Swipe(direction)` | تنفيذ إيماءة تمرير (UP, DOWN, LEFT, RIGHT) |
-| `press_back` | `DeviceAction.PressBack` | الضغط على زر الرجوع للشاشة السابقة |
-| `take_screenshot` | `DeviceAction.TakeScreenshot` | التقاط صورة لشاشة الجهاز عبر Accessibility API |
-| `ask_confirmation` | `DeviceAction.AskConfirmation(reason)` | إيقاف مؤقت وطلب موافقة صريحة من المستخدم |
+- **Primary Language**: **Kotlin** (100% of codebase).
+- **Tooling**: Android Gradle Plugin, Jetpack Compose, AndroidX Lifecycle, Kotlin Coroutines, Room DB.
 
 ---
 
-## 💬 أمثلة أوامر تجريبية (Trial Commands)
+## 5. Install and Run
 
-### بالعربية:
-- **"افتح تطبيق الإعدادات"** -> يفتح شاشة إعدادات النظام الرئيسية.
-- **"افتح تطبيق يوتيوب"** -> يفتح تطبيق YouTube المثبت على الجهاز.
-- **"ارجع إلى الشاشة السابقة"** -> ينفذ أمر الرجوع للخلف.
-- **"مرر إلى الأسفل"** -> ينفذ حركة تمرير عمودي للأسفل.
-- **"اضغط على الزر الذي يحتوي على النص Bluetooth"** -> يبحث عن نص Bluetooth ويضغط عليه.
-- **"اكتب مرحبا في الحقل الحالي"** -> يكتب النص داخل حقل الإدخال النشط.
-- **"التقط صورة للشاشة"** -> يلتقط لقطة شاشة عبر خدمة الوصول.
-- **"احذف الملفات"** -> يحدد العملية كعملية حساسة ويطلب تأكيد المستخدم الإجباري قبل المتابعة.
+### Prerequisites
+- Android Studio Hedgehog (2023.1.1) or newer
+- Android SDK 34
+- Android device or emulator running Android 8.0+ (API 26+)
 
-### In English:
-- **"open settings"** -> Opens system settings.
-- **"open youtube"** -> Launches YouTube app.
-- **"go back"** -> Triggers global back navigation.
-- **"swipe down"** -> Performs vertical scroll down.
-- **"click on Bluetooth"** -> Finds and clicks on Bluetooth item.
-- **"type Hello in the current field"** -> Types text into focused input.
-- **"take screenshot"** -> Takes system screenshot.
-- **"delete file"** -> Triggers security confirmation gate.
+### Building from Source
 
----
-
-## 🚀 طريقة البناء والتشغيل
-
-### متطلبات النظام:
-- Android Studio Ladybug أو أحدث.
-- Android SDK 34 / 36 مع Minimum SDK 26 (Android 8.0+).
-- JDK 17 / 21.
-
-### خطوات البناء:
-1. استنساخ المشروع أو فتحه في بيئة التطوير.
-2. بناء المشروع عبر Gradle:
-   ```bash
-   gradle assembleDebug
-   ```
-3. تثبيت وتشغيل التطبيق على الهاتف أو المحاكي.
-
----
-
-## ⚙️ طريقة تفعيل خدمة إمكانية الوصول (Accessibility Service)
-
-لتنفيذ الأوامر فعلياً على شاشة الجهاز:
-1. افتح شاشة **الصلاحيات** داخل التطبيق.
-2. اضغط على **"تفعيل في إعدادات النظام"**.
-3. سينقلك النظام إلى: **الإعدادات > إمكانية الوصول (Accessibility) > التطبيقات المثبتة**.
-4. اختر **Local Agent** وقم بتفعيله والموافقة على الصلاحية.
-5. ارجع للتطبيق وستلاحظ تحول الحالة إلى **"مفعلة بالكامل"**.
-
-> **ملاحظة:** يوفر التطبيق أيضاً **"وضع الاختبار (Test Mode)"** من شاشة الإعدادات لمحاكاة تنفيذ الأوامر والخطوات دون الحاجة لتفعيل الخدمة.
-
----
-
-## 🤖 أماكن ربط النماذج الحقيقية لاحقاً (LiteRT-LM / llama.cpp)
-
-تم تصميم واجهة `LocalModel` لتكون معزولة بالكامل وقابلة للاستبدال:
-
-```kotlin
-interface LocalModel {
-    val systemPrompt: String
-    suspend fun generateActionPlan(
-        userCommand: String,
-        screenContext: ScreenContext?
-    ): ActionPlan
-}
-```
-
-### 1. ربط LiteRT-LM (Google AI Edge / MediaPipe GenAI):
-- أضف مكتبة MediaPipe Tasks GenAI:
-  ```kotlin
-  implementation("com.google.mediapipe:tasks-genai:0.10.14")
-  ```
-- أنشئ `LiteRtLocalModel.kt` بتنفيذ `LlmInference` وتحميل نموذج مثل `Gemma-2B-IT` أو `Gemma-3-1B`.
-- مرر الـ `systemPrompt` الموجود في `LocalModel` وأمر المستخدم ومحتويات الشاشة `screenContext`.
-- حول الـ JSON الناتج إلى `ActionPlan` عبر `Json.decodeFromString<ActionPlan>(response)`.
-
-### 2. ربط llama.cpp (GGUF On-Device):
-- أضف مكتبة JNI لـ llama.cpp لنظام Android.
-- ضع ملف النموذج (مثل `qwen2.5-1.5b-instruct-q4_k_m.gguf`) في مجلد `assets/` أو حمله إلى وحدة التخزين المحلية.
-- أنشئ `LlamaCppLocalModel.kt` بتمرير مدخلات المستخدم واستلام خطة الـ JSON.
-
----
-
-## 🛡️ الضوابط الأمنية والقيود الحالية
-
-1. **لا روت ولا ADB:** يعتمد التطبيق كلياً على واجهات Android الرسمية الآمنة.
-2. **عدم لمس حقول كلمات المرور:** تمنع خدمة `PhoneAccessibilityService` كتابة أي نصوص برمجياً في أي حقل يحمل وسم `isPassword`.
-3. **تنقيح النصوص الحساسة:** دالة `SensitivityChecker.sanitizeText` تحذف أي كلمة مرور أو رمز سري قبل حفظه في قاعدة بيانات Room أو تسجيله.
-4. **مهلة زمنية لكل خطوة:** كل خطوة محددة بمهلة 6 ثوانٍ لمنع تعليق التطبيق، مع إمكانية إلغاء المهمة فورياً عبر زر الإيقاف.
-5. **القيود الحالية في MockLocalModel:** النموذج التجريبي يعتمد على قواعد وتعبيرات نمطية (Regex) للأوامر الشائعة قبل ربطه بنموذج LLM حقيقي.
-
----
-
-## 🧪 تشغيل الاختبارات (Tests)
-
-لتشغيل جميع اختبارات الـ Unit Tests واختبارات Robolectric:
 ```bash
-gradle :app:testDebugUnitTest
+# Clone the repository
+git clone https://github.com/zakmijo2-dotcom/Mijoappp.git
+cd Mijoappp
+
+# Build debug APK using Gradle
+gradle assembleDebug
 ```
 
-تشمل الاختبارات التحقق من:
-- تحليل الأوامر وتحويلها إلى `ActionPlan` بالترتيب الصحيح.
-- طلب التأكيد الإجباري للأوامر الحساسة (حذف، إرسال، شراء).
-- إلغاء التنفيذ فورياً عند طلب المستخدم.
-- التعامل السليم مع حالات غياب الصلاحيات أو فشل عناصر الشاشة.
-- تنقيح كلمات المرور والبيانات الحساسة.
+The compiled APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Installing via ADB
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+---
+
+## 6. Usage Example
+
+1. Open **Mijoappp** on your device.
+2. Navigate to **System Settings > Accessibility > Installed Services** and enable **Mijoappp Accessibility Service**.
+3. Return to the app and submit a task prompt:
+   - *"Open Settings and check battery status"*
+   - *"افتح الإعدادات واعرض نسبة البطارية"*
+4. Review the generated action plan in the Compose UI:
+   - `[Action 1]` Launch Intent `android.settings.SETTINGS`
+   - `[Action 2]` Locate text node "Battery"
+   - `[Action 3]` Dispatch click event
+5. Tap **Confirm** or allow automated execution. Press the **Kill-Switch** button at any point to halt execution immediately.
+
+---
+
+## 7. Project Status
+
+Active development. Accessibility event dispatching, Room task persistence, Compose chat UI, and local mock inference engine are complete. Ongoing work integrates on-device quantized SLM (Small Language Model) inference via ONNX Runtime Mobile.
+
+---
+
+## 8. Contributing
+
+Contributions to action executors, UI localization, and security audits are welcomed. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+---
+
+## 9. License
+
+This repository is pending explicit license selection (see project root).
+
+---
+
+## 📱 نظرة عامة بالعربية
+
+تطبيق Android أصلي مبني بلغة **Kotlin** و **Jetpack Compose**، يعمل كوكيل ذكي محلي (On-Device AI Agent) للتحكم بجهاز Android وتنفيذ الأوامر بأمان وشفافية كاملة عبر `AccessibilityService` دون الحاجة إلى صلاحيات الروت أو إرسال أي بيانات لخوادم خارجية.
