@@ -17,9 +17,9 @@ import com.example.model.LocalModel
 import com.example.model.MessageSender
 import com.example.model.MockLocalModel
 import com.example.model.ScreenContext
-import com.example.model.StepExecutionStatus
 import com.example.service.PhoneAccessibilityService
 import com.example.util.DataSanitizer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -118,6 +118,8 @@ class AgentViewModel(application: Application) : AndroidViewModel(application) {
 
             val plan = try {
                 localModel.generateActionPlan(trimmed, screenContext)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 ActionPlan(
                     explanation = "حدث خطأ أثناء تحليل الأمر محلياً: ${e.localizedMessage}",

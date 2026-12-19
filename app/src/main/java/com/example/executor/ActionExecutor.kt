@@ -2,7 +2,6 @@ package com.example.executor
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import com.example.model.ActionPlan
 import com.example.model.AgentSettings
 import com.example.model.ConfirmationLevel
@@ -11,6 +10,7 @@ import com.example.model.StepExecutionStatus
 import com.example.model.StepResult
 import com.example.service.PhoneAccessibilityService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -135,13 +135,18 @@ class ActionExecutor(
                     )
                 }
             }
-        } catch (e: CancellationException) {
+        } catch (e: TimeoutCancellationException) {
+            // Step timed out: report failure so remaining steps are skipped,
+            // instead of treating it as a user cancellation and continuing.
             StepResult(
                 actionIndex = index,
                 action = action,
-                status = StepExecutionStatus.CANCELLED,
-                message = "تم إلغاء التنفيذ من قبل المستخدم"
+                status = StepExecutionStatus.FAILED,
+                message = "فشل تنفيذ الخطوة: انتهت المهلة الزمنية المحددة"
             )
+        } catch (e: CancellationException) {
+            // User/emergency cancellation must propagate to stop the whole plan.
+            throw e
         } catch (e: Exception) {
             StepResult(
                 actionIndex = index,
